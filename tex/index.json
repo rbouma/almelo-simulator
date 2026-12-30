@@ -1,0 +1,290 @@
+{
+ "brick": {
+  "size": [
+   1.32,
+   1.24
+  ],
+  "mean": [
+   0.2772,
+   0.1384,
+   0.0861
+  ],
+  "source": "polyhaven:red_brick"
+ },
+ "oldBrick": {
+  "size": [
+   2.5,
+   2.604
+  ],
+  "mean": [
+   0.1263,
+   0.0511,
+   0.02
+  ],
+  "source": "polyhaven:red_bricks_04"
+ },
+ "darkBrick": {
+  "size": [
+   1.76,
+   1.364
+  ],
+  "mean": [
+   0.0683,
+   0.0416,
+   0.0311
+  ],
+  "source": "polyhaven:brick_wall_10"
+ },
+ "plaster": {
+  "size": [
+   2,
+   2
+  ],
+  "mean": [
+   0.4074,
+   0.3663,
+   0.351
+  ],
+  "source": "polyhaven:painted_plaster_wall"
+ },
+ "concrete": {
+  "size": [
+   2.71,
+   2.71
+  ],
+  "mean": [
+   0.266,
+   0.2371,
+   0.1612
+  ],
+  "source": "polyhaven:concrete_wall_008"
+ },
+ "metal": {
+  "size": [
+   4.6,
+   4.6
+  ],
+  "mean": [
+   0.1522,
+   0.1824,
+   0.1815
+  ],
+  "source": "polyhaven:corrugated_iron_03"
+ },
+ "stone": {
+  "size": [
+   2,
+   2
+  ],
+  "mean": [
+   0.4064,
+   0.3814,
+   0.3572
+  ],
+  "source": "polyhaven:stone_tile_wall"
+ },
+ "pantile": {
+  "size": [
+   2.31,
+   1.8
+  ],
+  "mean": [
+   0.2556,
+   0.1873,
+   0.1307
+  ],
+  "source": "polyhaven:roof_09"
+ },
+ "concreteTile": {
+  "size": [
+   2.4,
+   3.2
+  ],
+  "mean": [
+   0.1266,
+   0.1137,
+   0.0795
+  ],
+  "source": "polyhaven:grey_roof_tiles"
+ },
+ "slate": {
+  "size": [
+   3.6,
+   3.6
+  ],
+  "mean": [
+   0.1699,
+   0.1634,
+   0.1441
+  ],
+  "source": "polyhaven:roof_slates_03"
+ },
+ "sheetRoof": {
+  "size": [
+   5.6,
+   5.6
+  ],
+  "mean": [
+   0.0996,
+   0.098,
+   0.083
+  ],
+  "source": "polyhaven:corrugated_iron_02"
+ },
+ "asphalt": {
+  "size": [
+   2.08,
+   2.08
+  ],
+  "mean": [
+   0.1011,
+   0.0805,
+   0.0623
+  ],
+  "source": "polyhaven:asphalt_01"
+ },
+ "grass": {
+  "size": [
+   2.5,
+   2.5
+  ],
+  "mean": [
+   0.1585,
+   0.119,
+   0.0491
+  ],
+  "source": "polyhaven:grass_ground"
+ },
+ "soil": {
+  "size": [
+   3,
+   3
+  ],
+  "mean": [
+   0.1986,
+   0.1341,
+   0.051
+  ],
+  "source": "polyhaven:park_dirt"
+ },
+ "leaf": {
+  "size": [
+   1.26,
+   1.26
+  ],
+  "mean": [
+   0.1993,
+   0.1187,
+   0.0459
+  ],
+  "source": "polyhaven:leaves_forest_ground"
+ },
+ "gravel": {
+  "size": [
+   2,
+   2
+  ],
+  "mean": [
+   0.4252,
+   0.4039,
+   0.3484
+  ],
+  "source": "polyhaven:gravel_floor_02"
+ },
+ "slab": {
+  "size": [
+   2,
+   2
+  ],
+  "mean": [
+   0.2008,
+   0.1693,
+   0.1144
+  ],
+  "source": "polyhaven:concrete_floor_02"
+ },
+ "tile30": {
+  "size": [
+   1.2,
+   1.2
+  ],
+  "mean": [
+   0.2632,
+   0.253,
+   0.2311
+  ],
+  "source": "procedural"
+ },
+ "herring": {
+  "size": [
+   1.26,
+   1.26
+  ],
+  "mean": [
+   0.198,
+   0.1732,
+   0.1491
+  ],
+  "source": "procedural"
+ },
+ "clinker": {
+  "size": [
+   1.26,
+   1.26
+  ],
+  "mean": [
+   0.1686,
+   0.0744,
+   0.0487
+  ],
+  "source": "procedural"
+ },
+ "hedge": {
+  "size": [
+   0.9,
+   0.9
+  ],
+  "mean": [
+   0.0596,
+   0.0759,
+   0.0187
+  ],
+  "source": "procedural"
+ },
+ "wood": {
+  "size": [
+   2.4,
+   1.12
+  ],
+  "mean": [
+   0.2773,
+   0.2167,
+   0.1529
+  ],
+  "source": "procedural"
+ },
+ "bitumen": {
+  "size": [
+   2,
+   2
+  ],
+  "mean": [
+   0.0676,
+   0.0657,
+   0.062
+  ],
+  "source": "procedural"
+ },
+ "solar": {
+  "size": [
+   1.05,
+   1.75
+  ],
+  "mean": [
+   0.0076,
+   0.0089,
+   0.0145
+  ],
+  "source": "procedural"
+ }
+}
