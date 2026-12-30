@@ -84,6 +84,7 @@ The bodies in `public/models/people/*.glb` are combined in Blender from the item
 
 Speech is synthesised on this computer with Piper (GPL-3.0, a build tool that does not ship with the game). No real voices were imitated.
 
+- src/scenes/doors/stops.ts: names of bus stops derived from OpenStreetMap nodes, ODbL 1.0, (c) OpenStreetMap contributors
 - public/audio/**: all effects are original synthesis by tools/audio (this project); no third-party recordings or samples
 - public/audio/dialogue/* (gids, buur, bollenloper, gerrit): Piper voice nl_NL-pim-medium, OHF-Voice voice-datasets, https://huggingface.co/rhasspy/piper-voices/tree/main/nl/nl_NL/pim/medium, dataset CC0 (fine-tuned from the CC0 rdh voice)
 - public/audio/dialogue/* (henk, verkoper, fan, bezorger, veger): Piper voice nl_NL-ronnie-medium, OHF-Voice voice-datasets, https://huggingface.co/rhasspy/piper-voices/tree/main/nl/nl_NL/ronnie/medium, dataset CC0 (fine-tuned from rdh)

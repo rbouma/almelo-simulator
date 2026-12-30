@@ -1,1 +1,0 @@
-export{t as createPropLibrary,m as materials}from"./props-f_uccmNt.js";
