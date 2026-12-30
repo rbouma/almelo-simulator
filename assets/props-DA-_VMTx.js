@@ -1,0 +1,1 @@
+export{t as createPropLibrary,g as materials}from"./props-Cl2SqmdG.js";
