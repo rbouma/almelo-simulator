@@ -110,3 +110,4 @@ Speech is synthesised on this computer with Piper (GPL-3.0, a build tool that do
 ## Used while building, not shipped
 
 - Photos from Wikimedia Commons (CC BY-SA 4.0 and other free licences, listed per file in `data/raw/street/commons/index.json`) and street-level pictures from Panoramax. They were looked at to model buildings and to compare the result. No pixel of them is in the game.
+- src/world/builders/facade/tenants.json, observed.json · some shop names and colours read by eye from Mapillary pictures of 2021 · Mapillary contributors · https://www.mapillary.com · CC BY-SA 4.0; no picture ships with the game
