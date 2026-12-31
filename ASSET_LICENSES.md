@@ -6,6 +6,7 @@ Each line reads: file or item · title · author · source · licence.
 ## Geographic data
 
 - public/world/roads.json (pipeline/roads.py) and src/world/builders/street/signals.json (pipeline/signals.py): derived from OpenStreetMap way tags (one-way, speed limit, access, lanes, traffic signals), ODbL 1.0, (c) OpenStreetMap contributors. No other external assets; the bus, wheels, plates and lamps are made in code.
+- src/world/builders/street/boards.json · names and places of 37 map boards (tourism=information) · OpenStreetMap contributors · https://www.openstreetmap.org · ODbL 1.0; the picture on the boards is drawn by hand
 - public/world/far/*.webp · Luchtfoto 2026 orthoHR · Beeldmateriaal Nederland · https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0 · CC BY 4.0 per DATA_SOURCES.md; not confirmed at source (WMS capabilities only say AccessConstraints None)
 - public/world/far/*.bin.gz (buildings), addresses.json (facade bearing) · 3DBAG v20250903 · 3D geoinformation research group and 3DGI · https://docs.3dbag.nl/en/copyright/ · CC BY 4.0, credit '© 3DBAG by tudelft3d and 3DGI' (verified)
 - public/world/addresses.json · BAG · Kadaster via PDOK · https://service.pdok.nl/lv/bag/wfs/v2_0 · CC0 1.0 / public domain mark (verified)
