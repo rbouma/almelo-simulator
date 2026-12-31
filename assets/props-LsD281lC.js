@@ -5263,6 +5263,53 @@ vec3 spines(vec2 p, float k) {
   hue = mix(hue, vec3(0.7, 0.66, 0.55), 0.6 * inside(q, vec2(0.25, 0.4), vec2(0.75, 0.6)));
   return mix(vec3(0.3, 0.2, 0.12) * (q.y < 0.08 ? 1.0 : 0.3), hue, step(0.08, q.y) * step(q.y, 0.66 + 0.26 * h12(at + 9.1)));
 }
+/** Bottles with a label, six or so of the same. */
+vec3 bottles(vec2 p, float k) {
+  float row = floor(p.y / 0.36), col = floor(p.x / 0.085), lot = floor(col / 6.0) + 0.5, r = h12(vec2(lot, row + id + k));
+  vec2 q = vec2(abs(fract(p.x / 0.085) - 0.5) * 0.085, fract(p.y / 0.36) * 0.36 - 0.025);
+  float neck = step(q.x, 0.011) * step(q.y, 0.29), body = step(q.x, 0.034) * step(q.y, 0.185 + 0.03 * r) * step(0.0, q.y);
+  vec3 c = r < 0.3 ? vec3(0.02, 0.07, 0.03) : r < 0.55 ? vec3(0.34, 0.15, 0.03) : r < 0.75 ? vec3(0.09, 0.015, 0.025) : vec3(0.42, 0.45, 0.44);
+  c *= 0.7 + 1.1 * smoothstep(0.012, 0.004, abs(q.x - 0.016));
+  c = mix(c, mix(vec3(0.7, 0.66, 0.54), cloth(fract(r * 9.0)), step(0.6, fract(r * 5.0))), body * inside(q, vec2(0.0, 0.05), vec2(0.03, 0.13)));
+  return mix(vec3(0.3, 0.2, 0.12) * (q.y < 0.0 ? 1.2 : 0.35), c, max(neck * step(0.0, q.y), body));
+}
+/** Boxes in loud colours with a picture on the front. */
+vec3 toys(vec2 p, float k) {
+  float row = floor(p.y / 0.4), wide = 0.18 + 0.16 * h12(vec2(row, id + k)), col = floor(p.x / wide);
+  vec2 q = vec2(fract(p.x / wide), fract(p.y / 0.4)), at = vec2(floor(col / 2.0), row + id + k);
+  vec3 hue = 0.5 + 0.5 * cos(6.2832 * (h12(at) + vec3(0.0, 0.33, 0.67)));
+  vec3 c = hue * hue * 0.75 + 0.03;
+  c = mix(c, vec3(0.75) - 0.6 * hue, smoothstep(0.24, 0.2, length((q - vec2(0.5, 0.36)) * vec2(1.0, 1.3))));
+  c = mix(c, vec3(0.8, 0.72, 0.2), inside(q, vec2(0.15, 0.62), vec2(0.85, 0.7)));
+  return mix(vec3(0.62), c, step(0.06, q.y) * step(q.y, 0.74 + 0.16 * h12(at + 3.0)) * step(0.05, q.x));
+}
+/** Tubes and trays full of sweets, one colour each. */
+vec3 sweets(vec2 p, float k) {
+  vec2 cell = floor(p / vec2(0.2, 0.42)), q = fract(p / vec2(0.2, 0.42)), dot_ = fract(p / 0.03) - 0.5;
+  float r = h12(cell + id + k);
+  vec3 hue = 0.5 + 0.5 * cos(6.2832 * (r + vec3(0.0, 0.33, 0.67)));
+  vec3 c = mix(hue * 0.8, vec3(0.75, 0.72, 0.66), step(0.55, h12(floor(p / 0.03) + r)) * 0.7) * (0.55 + 0.6 * smoothstep(0.5, 0.1, length(dot_)));
+  return mix(vec3(0.72, 0.7, 0.68), c, step(0.1, q.y) * step(q.y, 0.7 + 0.2 * r) * step(0.07, q.x) * step(q.x, 0.93));
+}
+/** Heads of flowers over leaves, one kind to a bunch. */
+vec3 bloom(vec2 p, float bunch) {
+  vec2 cell = floor(p / 0.055), q = fract(p / 0.055) - 0.5 - (h22(cell + bunch) - 0.5) * 0.4;
+  float r = h12(vec2(bunch, id));
+  vec3 c = r < 0.25 ? vec3(0.62, 0.04, 0.06) : r < 0.45 ? vec3(0.75, 0.3, 0.42) : r < 0.65 ? vec3(0.78, 0.55, 0.08) : r < 0.82 ? vec3(0.75, 0.73, 0.66) : vec3(0.32, 0.12, 0.48);
+  return mix(vec3(0.03, 0.1, 0.025) * (0.6 + 0.9 * vnoise(p * 40.0)), c * (0.6 + 0.5 * smoothstep(0.4, 0.05, length(q))), step(length(q), 0.36) * step(0.35, h12(cell + bunch + 2.0)));
+}
+float rod(vec2 q, vec2 a, vec2 b) {
+  vec2 v = b - a;
+  return step(length(q - a - v * clamp(dot(q - a, v) / dot(v, v), 0.0, 1.0)), 0.024);
+}
+/** A town bike from the side, 1.75 m long: x from the middle, y from the floor. */
+float bike(vec2 q, out float tyre) {
+  float l = length(q - vec2(-0.53, 0.35)), r = length(q - vec2(0.55, 0.35));
+  tyre = step(abs(min(l, r) - 0.325), 0.022);
+  float seat = inside(q, vec2(-0.35, 0.9), vec2(-0.12, 0.96)), bars = rod(q, vec2(0.36, 0.8), vec2(0.3, 1.08)) + rod(q, vec2(0.3, 1.08), vec2(0.14, 1.06));
+  float tubes = rod(q, vec2(-0.53, 0.35), vec2(-0.08, 0.33)) + rod(q, vec2(-0.08, 0.33), vec2(-0.23, 0.9)) + rod(q, vec2(-0.08, 0.33), vec2(0.36, 0.72)) + rod(q, vec2(-0.18, 0.62), vec2(0.36, 0.8)) + rod(q, vec2(0.36, 0.8), vec2(0.55, 0.35)) + rod(q, vec2(-0.53, 0.35), vec2(-0.2, 0.7));
+  return min(1.0, tyre + seat + bars + tubes);
+}
 /** What stands along the walls of a shop; the numbers are those of TRADES in the facade builder. */
 vec3 stock(vec2 p, float k, int trade) {
   if (trade == 1) return rails(p, k);
@@ -5273,6 +5320,12 @@ vec3 stock(vec2 p, float k, int trade) {
   if (trade == 8) return mix(vec3(0.6, 0.6, 0.62), wares(p * vec2(0.6, 0.9), k) * 0.6, step(p.y, 0.9));
   if (trade == 11) return p.y > 0.9 ? bread(p) : vec3(0.3, 0.2, 0.12);
   if (trade == 12) return spines(p, k);
+  if (trade == 13) return mix(wares(p * vec2(1.3, 1.0), k) * 1.25, vec3(0.72, 0.74, 0.73), 0.2);
+  if (trade == 14) return toys(p, k);
+  if (trade == 15) return sweets(p, k);
+  if (trade == 16) return bottles(p, k);
+  if (trade == 17) return mix(vec3(0.6, 0.6, 0.57), vec3(0.03), step(abs(length(vec2(fract(p.x / 0.8) * 0.8 - 0.4, p.y - 1.5)) - 0.32), 0.02));
+  if (trade == 18) return p.y > 0.55 && p.y < 1.7 ? bloom(p, floor(p.x / 0.4)) : vec3(0.2, 0.22, 0.18);
   if (trade == 4 || trade == 7 || trade == 9 || trade == 10) return paint(3.0);
   return goods(p, k);
 }
@@ -5281,7 +5334,7 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   vec3 side = normalize(vec3(wall.z, 0.0, -wall.x));
   id = floor(vData.x * 9973.0 + 0.5);
   int kind = clamp(int(vData.w + 0.5), 0, 6);
-  int trade = int((vData.w - float(kind)) * 25.0 + 0.5);
+  int trade = int((vData.w - float(kind)) * 40.0 + 0.5);
   float w = max(vData.y, 0.3), h = max(vData.z, 0.3), on = step(fract(id * 0.6180339), uLit[kind]);
   // A takeaway keeps the hours of a cafe and looks like a shop.
   if (trade > 0) kind = 1;
@@ -5415,8 +5468,8 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
     }
   } else if (trade > 1) {
     // One row of things to sell stands behind the pane, further back where a customer sits or orders.
-    float at = trade == 4 ? 2.3 : trade == 6 || trade == 11 ? 2.6 : trade == 7 ? 1.4 : trade == 8 ? 1.5 : trade == 9 ? 0.16 : 0.8;
-    float wide = trade == 4 ? 1.5 : trade == 7 ? 3.4 : trade == 8 ? 1.7 : trade == 9 ? 0.34 : trade == 3 ? 1.3 : 0.55;
+    float at = trade == 4 ? 2.3 : trade == 6 || trade == 11 ? 2.6 : trade == 7 ? 1.4 : trade == 8 ? 1.5 : trade == 9 ? 0.16 : trade == 17 ? 1.1 : 0.8;
+    float wide = trade == 4 ? 1.5 : trade == 7 ? 3.4 : trade == 8 ? 1.7 : trade == 9 ? 0.34 : trade == 3 ? 1.3 : trade == 17 ? 1.95 : trade == 18 ? 0.42 : 0.55;
     vec2 q = o.xy + d.xy / d.z * at;
     float bay = floor(q.x / wide), x = (fract(q.x / wide) - 0.5) * wide, a = abs(x), r = h12(vec2(bay, id)), hit = 0.0;
     vec3 k = vec3(0.7, 0.69, 0.66), light = vec3(0.0);
@@ -5440,6 +5493,37 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
       float top = 0.45 + 0.5 * r;
       hit = inside(vec2(a, q.y), vec2(0.0), vec2(0.25, top));
       k = wares(q * 1.15, 5.0 + bay);
+    } else if (trade == 13) {
+      // Low white shelves, with a poster on every third.
+      float top = 0.8 + 0.2 * floor(r * 2.0), poster = step(0.66, r) * inside(vec2(a, q.y), vec2(0.0, 1.05), vec2(0.21, 1.65));
+      hit = max(inside(vec2(a, q.y), vec2(0.0), vec2(0.26, top)), poster);
+      k = poster > 0.5 ? mix(vec3(0.75, 0.72, 0.7), vec3(0.2, 0.45, 0.42), smoothstep(1.2, 1.5, q.y + 0.2 * vnoise(q * 6.0))) : mix(wares(q * vec2(1.4, 1.2), 5.0 + bay) * 1.25, vec3(0.74), 0.15);
+    } else if (trade == 14) {
+      // Stacked boxes, and now and then a ball.
+      float top = 0.38 + 0.4 * floor(r * 3.0), ball = step(0.7, h12(vec2(bay, id + 1.0))) * step(length(vec2(x, q.y - top - 0.14)), 0.14);
+      hit = max(inside(vec2(a, q.y), vec2(0.0), vec2(0.24, top)), ball);
+      k = ball > 0.5 ? mix(vec3(0.7, 0.08, 0.06), vec3(0.75, 0.72, 0.65), step(0.0, sin((x + q.y) * 34.0))) : toys(vec2(q.x, q.y + 0.02), 5.0);
+    } else if (trade == 15) {
+      // Open bins, heaped.
+      hit = inside(vec2(a, q.y), vec2(0.0), vec2(0.26, 0.72 + 0.12 * (1.0 - a * a * 14.0)));
+      k = q.y < 0.62 ? mix(vec3(0.7, 0.68, 0.66), vec3(0.55, 0.06, 0.16), step(0.5, fract(q.x * 9.0))) : sweets(vec2(bay * 0.2 + 0.1, 0.15) + vec2(x * 0.16, fract(q.y * 4.0) * 0.1), 3.0) * (0.8 + 0.4 * vnoise(q * 40.0));
+    } else if (trade == 16) {
+      // Cases with bottles on top.
+      float top = 0.3 * floor(1.0 + 2.9 * r);
+      vec2 v = vec2(q.x, q.y - top + 0.025);
+      vec3 b = bottles(vec2(v.x, clamp(v.y, 0.0, 0.33)), 4.0);
+      hit = max(inside(vec2(a, q.y), vec2(0.0), vec2(0.25, top)), inside(vec2(abs(fract(q.x / 0.085) - 0.5) * 0.085, v.y), vec2(0.0), vec2(v.y > 0.21 ? 0.011 : 0.034, 0.31)) * step(a, 0.24));
+      k = q.y < top ? vec3(0.36, 0.25, 0.14) * (0.6 + 0.4 * step(0.06, fract(q.y / 0.15))) : b;
+    } else if (trade == 17) {
+      float tyre;
+      hit = bike(vec2(r < 0.5 ? x : -x, q.y), tyre);
+      k = tyre > 0.5 ? vec3(0.02) : r < 0.35 ? vec3(0.02) : r < 0.6 ? vec3(0.03, 0.07, 0.16) : r < 0.8 ? vec3(0.05, 0.14, 0.09) : vec3(0.35, 0.04, 0.04);
+    } else if (trade == 18) {
+      // Zinc buckets with bunches of different height.
+      float top = 0.34 + 0.3 * step(0.5, r), full = top + 0.3 + 0.12 * fract(r * 5.0);
+      float bunch = inside(vec2(a, q.y), vec2(0.0, top), vec2(0.13 + 0.25 * (q.y - top), full + 0.05 * vnoise(vec2(q.x * 20.0, bay)))), pot = inside(vec2(a, q.y), vec2(0.0, top - 0.3), vec2(0.1 + 0.1 * (q.y - top + 0.3), top));
+      hit = max(max(bunch, pot), inside(vec2(a, q.y), vec2(0.0), vec2(0.2, top - 0.3)));
+      k = bunch > 0.5 ? bloom(q, bay) : pot > 0.5 ? vec3(0.34, 0.36, 0.37) * (0.7 + 0.5 * smoothstep(0.1, 0.0, a)) : vec3(0.3, 0.2, 0.11);
     } else if (trade == 12) {
       // Piles of the same title on low tables.
       float pile = floor(q.x / 0.18), top = 0.72 + 0.03 * floor(1.0 + 6.0 * h12(vec2(pile, id)));
