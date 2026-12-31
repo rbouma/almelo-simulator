@@ -1,1 +1,0 @@
-export{t as createPropLibrary,g as materials}from"./props-DGLYnr5u.js";
