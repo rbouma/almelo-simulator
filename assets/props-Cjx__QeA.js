@@ -5126,6 +5126,15 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   s.rough *= 1.0 - uWet * 0.25;
   s.metal = max(vData.y, 0.0);
   s.n = eased(eye, N);
+  // Dark fences and railings are painted iron, which rusts where the paint has come off; zinc and aluminium are pale here.
+  if (vData.y > 0.65 && max(vColor.r, max(vColor.g, vColor.b)) < 0.09) {
+    float old = smoothstep(0.54, 0.7, vnoise(vPos.xz * 0.05 + 31.0));
+    vec2 q = vPos.xz + vec2(vPos.y * 0.8, -vPos.y * 0.6);
+    float rust = old * smoothstep(0.69, 0.77, 0.5 * fbm3(vMetric * 70.0) + 0.6 * vnoise(q * 6.0 + 7.0));
+    s.color = mix(s.color, mix(vec3(0.1, 0.038, 0.017), vec3(0.05, 0.021, 0.012), vnoise(vMetric * 150.0)), rust * 0.85);
+    s.rough = mix(s.rough, 0.92, rust);
+    s.metal *= 1.0 - rust;
+  }
   if (vData.y < -0.5) {
     // Road paint wears off the stones first and goes in patches where the wheels run.
     vec2 q = vMetric;
@@ -5712,7 +5721,11 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
     } else cover = step(mix(h * 0.78, 0.0, shut), q.y);
     seen = mix(seen, cloth * behind, cover);
   }
-  s.glow = seen * 0.9 * (tint / max(tint.r, max(tint.g, tint.b)));
+  // Dust and dried rain catch daylight without blurring the reflection. Shops wash their windows and so do most homes.
+  float dust = kind == 1 || kind == 6 ? 0.25 : pick(27.0) < 0.66 ? 0.25 : 0.7;
+  float runs = smoothstep(0.5, 0.85, vnoise(vec2(vMetric.x * 55.0 + 0.7 * vnoise(vMetric * 4.0), vMetric.y * 2.1) + id)) * vnoise(vMetric * vec2(2.0, 1.1) + id);
+  float film = dust * fine * (0.1 * smoothstep(0.3, 0.75, fbm3(vMetric * vec2(1.7, 1.2) + id)) + 0.06 * runs);
+  s.glow = mix(seen * 0.9 * (tint / max(tint.r, max(tint.g, tint.b))), uSky * 0.45, film);
 }
 `,bE=class e{map;constructor(e,t,n){let r=rE.replace(`QUAY`,``),i=rE.replace(`QUAY`,`s.color = mix(s.color, vec3(0.05, 0.06, 0.035), (1.0 - smoothstep(0.1, 0.9, vMetric.y)) * (0.4 + 0.5 * mid));`),a=function(){let e=new Float32Array(xS.length*20);return xS.forEach((t,n)=>{let r=bS[t],i=r.odd??[1,1,1];e.set([iS[r.mode],rS[r.bond??`half`],...r.size,r.joint,r.relief,r.rough,r.spread,...r.mortar.map(tC),r.share??0,...i,r.metal??0,r.porous,r.follow??0,0,0],n*20)}),{data:e,width:5,height:xS.length}}(),o=new nd(a.data,a.width,a.height,P,T);o.needsUpdate=!0,this.map=new Map([TT(`ground`,{surface:`
 const vec4 LAID[22] = ${xT(Object.values(yT).map(([e,t,n])=>[hT.indexOf(e),vT[t],n*Math.PI/180,+(e===`grass`)]))};
