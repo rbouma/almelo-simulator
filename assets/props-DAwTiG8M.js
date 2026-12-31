@@ -1,1 +1,0 @@
-export{t as createPropLibrary,g as materials}from"./props-ByO22X7l.js";
