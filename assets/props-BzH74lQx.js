@@ -4986,7 +4986,9 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   float start = 9.0 * vnoise(vec2(m.x * 1.7, 3.0));
   float run = vnoise(vec2(m.x * 7.0, m.y * 0.35 + start)) * vnoise(vec2(m.x * 19.0 + 4.0, m.y * 0.8 + start));
   float streak = smoothstep(0.3, 0.62, run) * (0.08 + grime * 0.8);
-  s.color *= 1.0 - streak * 0.2;
+  // Under the ends of the window sills, see drips in builders/facade/openings.ts.
+  float drip = max(0.0, vData.x - float(id)) / 0.45 * (0.35 + 1.1 * vnoise(vec2(m.x * 70.0, m.y * 1.5)));
+  s.color *= 1.0 - min(streak * 0.2 + drip * 0.55, 0.6);
   s.color = mix(s.color, s.color * vec3(0.5, 0.52, 0.42), low * grime * (0.5 + mid));
   s.color = mix(s.color, vec3(0.045, 0.055, 0.03), low * low * grime * smoothstep(0.45, 0.8, mid) * 0.55);
   // The sun never dries the foot of a wall that faces north. Patches only: the colour of the bricks was read from photos.
@@ -4994,7 +4996,7 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   float algae = north * smoothstep(0.5, 0.68, mid) * exp(-above * 1.1);
   s.color = mix(s.color, s.color * vec3(0.5, 0.72, 0.36), algae);
   // Under a canopy or a balcony the rain does not reach the wall.
-  soak(s, uWet * (0.22 + low * 0.55 + streak * 0.5) * mix(0.35, 1.0, open(vPos + (vec4(N, 0.0) * viewMatrix).xyz * 0.7)), porous);
+  soak(s, uWet * (0.22 + low * 0.55 + streak * 0.5 + drip * 0.4) * mix(0.35, 1.0, open(vPos + (vec4(N, 0.0) * viewMatrix).xyz * 0.7)), porous);
   vec3 n = t.n;
   if (!made && kind == 2) n = normalize(vec3(n.xy * 0.45, n.z));
   s.n = normalize(metricFrame(eye, N, vMetric) * n);
