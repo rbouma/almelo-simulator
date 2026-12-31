@@ -1,1 +1,0 @@
-export{t as createPropLibrary,g as materials}from"./props-D7JmCp_M.js";
