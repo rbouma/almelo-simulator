@@ -106,6 +106,7 @@ Speech is synthesised on this computer with Piper (GPL-3.0, a build tool that do
 
 - three.js 0.188 · MIT · earcut · ISC · meshoptimizer · MIT
 - `grunn-op-scheuvels` (MIT) and `gta-grunn` (AGPL-3.0) were read as references. No code was copied from either.
+- tools/share.jpg · picture of the game itself, from the public build, shown under a shared link · own work
 
 ## Used while building, not shipped
 
