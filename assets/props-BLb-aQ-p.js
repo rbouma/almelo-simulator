@@ -4793,6 +4793,9 @@ float profile(Stone k, Bond b, vec2 r1, vec2 r2, out vec2 lean, out float gap) {
   vec2 e = abs(at) - room, o = max(e, 0.0);
   float len = length(o);
   gap = len + min(max(e.x, e.y), 0.0) - corner;
+  // One in eight has lost a corner.
+  float luck = fract(r1.x * 7.31 + r2.x * 5.17);
+  if (luck > 0.875) gap = max(gap, dot(at * vec2(r1.y < 0.5 ? -1.0 : 1.0, r2.y < 0.5 ? -1.0 : 1.0) - room - corner, vec2(0.7071)) + 0.006 + 0.09 * (luck - 0.875));
   vec2 way = len > 1e-5 ? o / len : e.x > e.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
   float t = clamp(1.0 + gap / wear, 0.0, 1.0);
   lean = sign(at) * way * 2.0 * t * b.drop / wear * step(gap, 0.0);
@@ -5698,6 +5701,16 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   float shelter = 0.25 * (open(above + vec3(0.2, 0.0, 0.1)) + open(above + vec3(-0.2, 0.0, 0.15)) + open(above + vec3(0.1, 0.0, -0.2)) + open(above + vec3(-0.15, 0.0, -0.2)));
   // Below the jets it never dries.
   float water = max(uWet * mix(0.3, 1.0, shelter), WATER[cls].z);
+  // Open on one side and covered on the other: the foot of a wall below its eaves. Rain splashes up there, nobody walks and no sun dries it.
+  float foot_ = 0.0;
+  if (away < 26.0) {
+    vec3 up = vPos + vec3((mid - 0.5) * 0.5, 1.2, (broad - 0.5) * 0.5);
+    float roofed = 1.0 - 0.25 * (open(up + vec3(0.6, 0.0, 0.0)) + open(up - vec3(0.6, 0.0, 0.0)) + open(up + vec3(0.0, 0.0, 0.6)) + open(up - vec3(0.0, 0.0, 0.6)));
+    foot_ = min(1.0, 5.0 * roofed * (1.0 - roofed)) * (0.35 + 0.65 * smoothstep(0.3, 0.7, vnoise(p * 2.3 + 5.0))) * (1.0 - smoothstep(18.0, 26.0, away));
+  }
+  // Round a tree, see buildRoots in builders/gutter.ts.
+  float root = clamp(vData.z - 1.0, 0.0, 1.0), damp = max(foot_, root * (0.5 + 0.5 * vnoise(p * 3.1 + 2.0)));
+  water = min(1.0, water + 0.22 * damp * smoothstep(0.03, 0.25, water));
   // Along the kerb, see builders/gutter.ts: water stays there longest and leaves its dirt.
   float gutter = vData.w * (0.55 + 0.9 * vnoise(p * 1.7 + 11.0)) * smoothstep(0.0, 0.25, vData.w);
   water = min(1.0, water + 0.4 * gutter * smoothstep(0.05, 0.3, water));
@@ -5716,8 +5729,8 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
     if (mode == 1) bond = Bond(1, vec2(0.0), vec2(0.3), 0.004, 0.004, 0.004, 0.007, 0.004);
     if (mode == 3) bond = Bond(1, vec2(0.0), vec2(0.13, 0.11), 0.014, 0.022, 0.012, 0.03, 0.09);
     if (mode == 4) bond = Bond(1, vec2(0.0), vec2(1.0, 0.8), 0.005, 0.004, 0.003, 0.003, 0.001);
-    bond.tilt *= uBrick.y;
-    bed = mix(0.002, 0.01, smoothstep(0.25, 0.8, vnoise(p * 0.9 + 43.0))) * min(1.0, bond.gap / 0.007);
+    bond.tilt *= uBrick.y * (1.0 + 2.0 * root);
+    bed = mix(0.002, 0.01, smoothstep(0.25, 0.8, vnoise(p * 0.9 + 43.0)) * (1.0 - damp)) * min(1.0, bond.gap / 0.007);
     bond.bulge *= uBrick.y;
     // Count whole repeats of the bond up to this tile, and only measure the rest.
     vec2 lap = bond.kind == 1 ? vec2(1.0, 2.0) : vec2(4.0), period = lap * (bond.kind == 1 ? bond.size : bond.size.yy), laps = floor(origin / period);
@@ -5759,6 +5772,7 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
 
     // Sand lies in the joints, with moss where nobody treads and dirt elsewhere.
     float sand = vnoise(pn * 420.0) * 0.6 + vnoise(pn * 170.0) * 0.4, moss = smoothstep(0.56, 0.72, fbm3(p * 0.8 + 5.0) + 0.15 * (r1.x - 0.5)) * (1.0 - 0.7 * worn);
+    moss = max(moss, 0.9 * damp);
     vec3 sandy = mix(vec3(0.17, 0.14, 0.105) * (0.55 + 0.75 * sand), vec3(0.05, 0.065, 0.022) * (0.6 + 0.8 * sand), moss);
     // Grit that rolled in and never came out: pale and dark crumbs, and bits of last autumn.
     float close = 1.0 - smoothstep(0.0012, 0.0035, foot);
@@ -5839,6 +5853,8 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   }
   slope += uBrick.w * sag * flatness;
   s.color *= 1.0 - 0.38 * min(1.0, gutter);
+  // Algae and dirt, thickest where it stays damp.
+  s.color *= mix(vec3(1.0), vec3(0.66, 0.71, 0.58), damp * (laid.w > 0.5 ? 0.0 : 0.8));
 
   // Water in the pores darkens; a film smooths the grain but follows the stone; only a puddle is level.
   s.color *= mix(vec3(1.0), pow(max(s.color, 1e-4), vec3(0.25)) * 0.95, soaked * porous * 1.25);
