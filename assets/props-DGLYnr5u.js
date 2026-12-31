@@ -4980,6 +4980,10 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   s.color *= 1.0 - streak * 0.2;
   s.color = mix(s.color, s.color * vec3(0.5, 0.52, 0.42), low * grime * (0.5 + mid));
   s.color = mix(s.color, vec3(0.045, 0.055, 0.03), low * low * grime * smoothstep(0.45, 0.8, mid) * 0.55);
+  // The sun never dries the foot of a wall that faces north. Patches only: the colour of the bricks was read from photos.
+  float north = smoothstep(0.35, 0.95, -(vec4(N, 0.0) * viewMatrix).z) * grime;
+  float algae = north * smoothstep(0.5, 0.68, mid) * exp(-above * 1.1);
+  s.color = mix(s.color, s.color * vec3(0.5, 0.72, 0.36), algae);
   soak(s, uWet * (0.22 + low * 0.55 + streak * 0.5), porous);
   vec3 n = t.n;
   if (!made && kind == 2) n = normalize(vec3(n.xy * 0.45, n.z));
@@ -5031,6 +5035,8 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   float mid = fbm3(vMetric * vec2(1.7, 3.0) + vPos.xz * 0.3);
   s.color = tinted(mix(vec3(1.0), t.c / MEAN[slab], 0.45) * vec3(0.3, 0.29, 0.265), vec3(0.3, 0.29, 0.265), vColor.rgb);
   s.color *= (0.72 + 0.5 * mid) * (1.0 - joint * 0.65);
+  // Tyres and gutter water leave a dark line at the foot of the side.
+  s.color *= 1.0 - vData.x * 0.5 * (1.0 - smoothstep(0.015, 0.07 + 0.04 * mid, vMetric.y));
   QUAY
   s.rough = 0.88;
   s.ao = 0.9 - joint * 0.4;
@@ -5218,6 +5224,24 @@ vec3 wares(vec2 p, float k) {
   float tall = 0.55 + 0.3 * h12(vec2(lot, row + 3.0));
   return mix(vec3(0.52, 0.5, 0.46), hue, step(0.09, q.y) * step(q.y, tall) * step(0.07, q.x));
 }
+/** Round and long loaves on slanting wooden boards. */
+vec3 bread(vec2 p) {
+  float row = floor(p.y / 0.36), wide = 0.16 + 0.16 * h12(vec2(row, id)), col = floor(p.x / wide);
+  vec2 q = vec2((fract(p.x / wide) - 0.5) * wide, fract(p.y / 0.36) * 0.36 - 0.04);
+  float dome = q.x * q.x / (wide * wide * 0.21) + q.y * q.y / (0.012 + 0.012 * h12(vec2(row, id + 2.0)));
+  vec3 crust = mix(vec3(0.42, 0.2, 0.065), vec3(0.2, 0.09, 0.035), h12(vec2(floor(col / 4.0), row + id))) * (1.35 - 0.7 * dome);
+  crust = mix(crust, vec3(0.6, 0.46, 0.27), 0.7 * step(abs(fract((q.x + q.y * 0.6) / 0.06) - 0.5), 0.09) * step(dome, 0.6));
+  return mix(vec3(0.3, 0.19, 0.1) * (q.y < 0.0 ? 1.3 : 0.55), crust, step(dome, 1.0) * step(0.0, q.y));
+}
+/** Backs of books, close together and never the same height. */
+vec3 spines(vec2 p, float k) {
+  float row = floor(p.y / 0.32), col = floor(p.x / 0.034);
+  vec2 q = vec2(fract(p.x / 0.034), fract(p.y / 0.32)), at = vec2(col, row + id + k);
+  vec3 hue = 0.5 + 0.5 * cos(6.2832 * (h12(at) + vec3(0.0, 0.33, 0.67)));
+  hue = mix(hue, vec3(0.45), 0.45) * (0.1 + 0.75 * h12(at + 4.7)) * (0.6 + 0.4 * sin(q.x * 3.1416));
+  hue = mix(hue, vec3(0.7, 0.66, 0.55), 0.6 * inside(q, vec2(0.25, 0.4), vec2(0.75, 0.6)));
+  return mix(vec3(0.3, 0.2, 0.12) * (q.y < 0.08 ? 1.0 : 0.3), hue, step(0.08, q.y) * step(q.y, 0.66 + 0.26 * h12(at + 9.1)));
+}
 /** What stands along the walls of a shop; the numbers are those of TRADES in the facade builder. */
 vec3 stock(vec2 p, float k, int trade) {
   if (trade == 1) return rails(p, k);
@@ -5226,6 +5250,8 @@ vec3 stock(vec2 p, float k, int trade) {
   if (trade == 5) return wares(p, k);
   if (trade == 6) return vec3(0.72, 0.72, 0.7) * (0.8 + 0.2 * step(0.06, min(fract(p.x / 0.15), fract(p.y / 0.15))));
   if (trade == 8) return mix(vec3(0.6, 0.6, 0.62), wares(p * vec2(0.6, 0.9), k) * 0.6, step(p.y, 0.9));
+  if (trade == 11) return p.y > 0.9 ? bread(p) : vec3(0.3, 0.2, 0.12);
+  if (trade == 12) return spines(p, k);
   if (trade == 4 || trade == 7 || trade == 9 || trade == 10) return paint(3.0);
   return goods(p, k);
 }
@@ -5368,7 +5394,7 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
     }
   } else if (trade > 1) {
     // One row of things to sell stands behind the pane, further back where a customer sits or orders.
-    float at = trade == 4 ? 2.3 : trade == 6 ? 2.6 : trade == 7 ? 1.4 : trade == 8 ? 1.5 : trade == 9 ? 0.16 : 0.8;
+    float at = trade == 4 ? 2.3 : trade == 6 || trade == 11 ? 2.6 : trade == 7 ? 1.4 : trade == 8 ? 1.5 : trade == 9 ? 0.16 : 0.8;
     float wide = trade == 4 ? 1.5 : trade == 7 ? 3.4 : trade == 8 ? 1.7 : trade == 9 ? 0.34 : trade == 3 ? 1.3 : 0.55;
     vec2 q = o.xy + d.xy / d.z * at;
     float bay = floor(q.x / wide), x = (fract(q.x / wide) - 0.5) * wide, a = abs(x), r = h12(vec2(bay, id)), hit = 0.0;
@@ -5393,10 +5419,18 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
       float top = 0.45 + 0.5 * r;
       hit = inside(vec2(a, q.y), vec2(0.0), vec2(0.25, top));
       k = wares(q * 1.15, 5.0 + bay);
-    } else if (trade == 6) {
+    } else if (trade == 12) {
+      // Piles of the same title on low tables.
+      float pile = floor(q.x / 0.18), top = 0.72 + 0.03 * floor(1.0 + 6.0 * h12(vec2(pile, id)));
+      hit = inside(vec2(fract(q.x / 0.18), q.y), vec2(0.08, 0.72), vec2(0.92, top));
+      k = hit > 0.5 ? mix(vec3(0.7, 0.67, 0.58), 0.12 + 0.5 * vec3(h12(vec2(pile, 1.0)), h12(vec2(pile, 2.0)), h12(vec2(pile, 3.0))), step(0.45, fract(q.y / 0.03))) : vec3(0.32, 0.22, 0.13);
+      hit = max(hit, max(inside(vec2(a, q.y), vec2(0.0, 0.66), vec2(0.275, 0.72)), inside(vec2(a, q.y), vec2(0.2, 0.0), vec2(0.24, 0.66))));
+    } else if (trade == 6 || trade == 11) {
       hit = step(q.y, 1.2);
       float tray = floor(q.x / 0.28);
       vec3 food = mix(vec3(0.5, 0.27, 0.09), h12(vec2(tray, id)) < 0.4 ? vec3(0.2, 0.32, 0.08) : vec3(0.5, 0.1, 0.05), 0.6 * h12(vec2(tray, 2.0)));
+      // Pastry instead of meat and salad: cream, pink icing and chocolate.
+      if (trade == 11) food = mix(vec3(0.68, 0.56, 0.38), h12(vec2(tray, id)) < 0.35 ? vec3(0.62, 0.27, 0.3) : vec3(0.13, 0.06, 0.035), step(0.5, h12(vec2(tray, 2.0))));
       float show = inside(vec2(fract(q.x / 0.28), q.y), vec2(0.06, 0.8), vec2(0.94, 1.12));
       k = q.y > 1.15 ? vec3(0.45) : mix(vec3(0.3, 0.31, 0.32), food * (0.6 + 0.7 * vnoise(q * 26.0)), show * step(q.y, 0.96));
       light = k * show * on * 0.7;
