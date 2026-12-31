@@ -4852,8 +4852,8 @@ Unit unitAt(vec2 p, vec2 b, int bond) {
   if (u > n * b.x) return Unit(vec2(u - n * b.x, y), vec2(head, b.y), vec2(k * 4.0 + 3.5, row));
   return Unit(vec2(mod(u, b.x), y), b, vec2(k * 4.0 + floor(u / b.x), row));
 }
-/** Fills colour, relief and roughness of a wall; returns how readily it takes up water. */
-float laid(inout Surface s, int row, vec2 m, vec3 target, float seed, bool stacked, out vec3 n) {
+/** Fills colour, relief and roughness of a wall; returns how readily it takes up water. way is how far the eye moves along the wall for every metre it goes in. */
+float laid(inout Surface s, int row, vec2 m, vec3 target, float seed, bool stacked, vec2 way, out vec3 n) {
   vec4 a = texelFetch(uWalls, ivec2(0, row), 0), b = texelFetch(uWalls, ivec2(1, row), 0), c = texelFetch(uWalls, ivec2(2, row), 0), d = texelFetch(uWalls, ivec2(3, row), 0);
   int mode = int(a.x + 0.5);
   float joint = b.x, relief = b.y, spreading = b.w, porous = texelFetch(uWalls, ivec2(4, row), 0).x, follow = texelFetch(uWalls, ivec2(4, row), 0).y;
@@ -4871,13 +4871,36 @@ float laid(inout Surface s, int row, vec2 m, vec3 target, float seed, bool stack
   Texel t = texel(3.0, g, ggx, ggy);
   float grain = dot(t.c, vec3(0.333)) / dot(MEAN[3], vec3(0.333));
   if (mode == ${iS.masonry} || mode == ${iS.panels} || mode == ${iS.cast} || mode == ${iS.boards}) {
-    Unit u = unitAt(m, a.zw, mode == ${iS.masonry} && !stacked ? int(a.y + 0.5) : mode == ${iS.boards} ? ${rS.half} : ${rS.stack});
+    int bond = mode == ${iS.masonry} && !stacked ? int(a.y + 0.5) : mode == ${iS.boards} ? ${rS.half} : ${rS.stack};
+    Unit u = unitAt(m, a.zw, bond);
+    // A joint is a straight groove, so one step is enough: where the eye meets its bottom, or the side of the brick that is in the way.
+    float flank = 0.0;
+    bool across = false;
+    way *= 1.0 - smoothstep(0.0008, 0.0022, foot);
+    if (mode == ${iS.masonry} && way != vec2(0.0)) {
+      vec2 e = min(u.at, u.size - u.at) + (vnoise(m * 34.0) - 0.5) * joint * relief * 0.7;
+      if (min(e.x, e.y) < 0.5 * joint) {
+        across = e.x < 0.5 * joint;
+        m += way * 0.009 * relief;
+        u = unitAt(m, a.zw, bond);
+        e = min(u.at, u.size - u.at);
+        flank = smoothstep(-0.5, 0.5, (min(e.x, e.y) - 0.5 * joint) / max(foot, 1e-4));
+        // Thinner than a few pixels it would break up into dashes.
+        flank *= smoothstep(1.5, 4.0, (across ? abs(way.x) : abs(way.y)) * 0.009 * relief / max(foot, 1e-4));
+      }
+    }
     vec2 r = h22(u.id * vec2(1.37, 2.11) + floor(seed * 91.0)), q = h22(u.id * vec2(3.31, 1.73) + 17.0);
     float seen = 1.0 - smoothstep(0.25, 0.8, foot / u.size.y);
     // Hand-made stones are not quite level nor all the same size.
     vec2 wob = mode == ${iS.masonry} ? (vnoise(m * 34.0) - 0.5) * joint * relief * vec2(0.7) : vec2(0.0);
     vec2 edge = min(u.at, u.size - u.at) + wob;
     float gaps = max(jointed(edge.x, joint, u.size.x, foot), jointed(edge.y, joint, u.size.y, foot));
+    // One brick in nine of an uneven kind has lost a corner.
+    if (mode == ${iS.masonry} && q.x > 0.89) {
+      vec2 corner = vec2(q.y < 0.5 ? u.at.x : u.size.x - u.at.x, r.x < 0.5 ? u.at.y : u.size.y - u.at.y);
+      gaps = max(gaps, relief * clamp((joint + 0.006 + 0.13 * (q.x - 0.89) + 0.012 * (vnoise(m * 160.0) - 0.5) - corner.x - corner.y) / max(foot, 0.0015), 0.0, 1.0) * seen);
+    }
+    gaps *= 1.0 - flank;
     if (mode == ${iS.boards}) gaps = max(jointed(edge.y, joint, u.size.y, foot), 0.5 * jointed(edge.x, 0.002, u.size.x, foot));
     float odd = mix(c.a, step(r.y, c.a), seen);
     vec3 face = target * (1.0 + spreading * 2.0 * (r.x - 0.5) * seen) * mix(vec3(1.0), d.rgb, odd);
@@ -4898,9 +4921,12 @@ float laid(inout Surface s, int row, vec2 m, vec3 target, float seed, bool stack
     s.color = mix(face, gap * (0.75 + 0.5 * grain * 0.5), gaps);
     s.metal *= 1.0 - gaps;
     s.rough = clamp(b.z + (q.x - 0.5) * 0.12 * seen + 0.08 * (grain - 1.0), 0.12, 1.0);
-    s.ao = 1.0 - gaps * (0.25 + 0.35 * relief) * mix(0.6, 1.0, seen);
+    s.ao = 1.0 - max(gaps * (0.25 + 0.35 * relief), 0.35 * flank) * mix(0.6, 1.0, seen);
+    s.color *= 1.0 - 0.25 * flank;
     float fine = 1.0 - smoothstep(0.002, 0.012, foot), rim = 0.5 * joint + 0.007;
     vec2 side = sign(u.at - 0.5 * u.size), slope = (1.0 - smoothstep(vec2(0.5 * joint), vec2(rim), edge)) * step(vec2(0.0), edge);
+    // The side of a brick is one plane that faces the joint.
+    slope = mix(slope, across ? vec2(1.2, 0.0) : vec2(0.0, 1.2), flank);
     // Rounded arrises into the joint, and every stone a trifle askew: that is what low sun picks out.
     lift = side * slope * (0.3 + 0.7 * relief) * fine + (q - 0.5) * (mode == ${iS.masonry} ? 0.07 : 0.015) * relief * seen * (1.0 - gaps);
     if (mode == ${iS.boards}) { float w = vnoise(vec2(m.x * 2.0, m.y * 130.0) + r * 60.0); s.color *= mix(1.0, 0.82 + 0.36 * w, relief * fine * step(0.05, spreading)); }
@@ -4951,6 +4977,15 @@ float laid(inout Surface s, int row, vec2 m, vec3 target, float seed, bool stack
     vec2 k = m * 210.0;
     lift = t.n.xy * (0.1 + 0.5 * relief) + (vec2(vnoise(k), vnoise(k + 31.0)) - 0.5) * relief * 0.9 * fine;
     s.rough = clamp(b.z + 0.1 * (grain - 1.0), 0.3, 1.0);
+    // Render shrinks and the house settles: on three houses in ten a few hair cracks wander over the wall, mostly upwards.
+    if (mode == ${iS.render} && h12(vec2(floor(seed * 911.0), 3.0)) > 0.7) {
+      vec2 w = m * vec2(0.75, 0.32) + 0.16 * vec2(vnoise(m * 2.7), vnoise(m * 2.7 + 19.0)) + 0.03 * vec2(vnoise(m * 14.0), 0.0) + seed * 57.0;
+      float v = vnoise(w), steep = length(vec2(vnoise(w + vec2(0.02, 0.0)) - v, vnoise(w + vec2(0.0, 0.02)) - v) * vec2(37.5, 16.0));
+      float line = abs(v - 0.5) / max(steep, 0.05), width = 0.0011;
+      float crack = clamp(0.5 + (width - line) / max(foot, 0.0008), 0.0, 1.0) * min(1.0, width * 2.0 / max(foot, 1e-4)) * smoothstep(0.5, 0.66, vnoise(m * 0.45 + seed * 23.0)) * smoothstep(0.12, 0.35, steep);
+      s.color *= 1.0 - 0.6 * crack;
+      s.ao *= 1.0 - 0.4 * crack;
+    }
   }
   n = normalize(vec3(lift, 1.0));
   return porous;
@@ -5001,7 +5036,10 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   s.metal = 0.0;
   s.ao = 0.6 + 0.4 * smoothstep(0.05, 0.5, t.h);
   float porous = masonry ? 0.55 : 0.3;
-  if (made) porous = laid(s, id - ${SS}, vec2(vMetric.x + (stacked ? 0.0 : floor(seed * 37.0) * 0.22), vMetric.y), vColor.rgb, seed, stacked, t.n);
+  mat3 frame = metricFrame(eye, N, vMetric);
+  vec3 look = normalize(eye) * frame;
+  vec2 way = length(eye) < 4.0 ? look.xy / max(-look.z, 0.25) * (1.0 - smoothstep(2.5, 4.0, length(eye))) : vec2(0.0);
+  if (made) porous = laid(s, id - ${SS}, vec2(vMetric.x + (stacked ? 0.0 : floor(seed * 37.0) * 0.22), vMetric.y), vColor.rgb, seed, stacked, way, t.n);
   s.color *= (0.92 + 0.16 * broad) * (0.95 + 0.1 * mid);
   float low = grime > 0.0 ? exp(-above * 1.4) : 0.0;
   // Every streak starts at its own height, otherwise the noise lattice shows as level bands.
@@ -5021,7 +5059,7 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   soak(s, uWet * (0.22 + low * 0.55 + streak * 0.5 + drip * 0.4) * mix(0.35, 1.0, open(vPos + (vec4(N, 0.0) * viewMatrix).xyz * 0.7)), porous);
   vec3 n = t.n;
   if (!made && kind == 2) n = normalize(vec3(n.xy * 0.45, n.z));
-  s.n = normalize(metricFrame(eye, N, vMetric) * n);
+  s.n = normalize(frame * n);
 }
 `,nE=`
 ${ET}
