@@ -86,7 +86,7 @@ Speech is synthesised on this computer with Piper (GPL-3.0, a build tool that do
 
 - src/scenes/doors/stops.ts: names of bus stops derived from OpenStreetMap nodes, ODbL 1.0, (c) OpenStreetMap contributors
 - public/audio/**: all effects are original synthesis by tools/audio (this project); no third-party recordings or samples
-- public/audio/dialogue/* (gids, buur, bollenloper, gerrit, man): Piper voice nl_NL-pim-medium, OHF-Voice voice-datasets, https://huggingface.co/rhasspy/piper-voices/tree/main/nl/nl_NL/pim/medium, dataset CC0 (fine-tuned from the CC0 rdh voice)
+- public/audio/dialogue/* (gids, buur, bollenloper, gerrit, man, yusuf): Piper voice nl_NL-pim-medium, OHF-Voice voice-datasets, https://huggingface.co/rhasspy/piper-voices/tree/main/nl/nl_NL/pim/medium, dataset CC0 (fine-tuned from the CC0 rdh voice)
 - public/audio/dialogue/* (henk, verkoper, fan, bezorger, veger, preventie): Piper voice nl_NL-ronnie-medium, OHF-Voice voice-datasets, https://huggingface.co/rhasspy/piper-voices/tree/main/nl/nl_NL/ronnie/medium, dataset CC0 (fine-tuned from rdh)
 - public/audio/dialogue/* (bennie, speler, tiener, reiziger, fatbiker): Piper voice nl_NL-alex-medium, OHF-Voice voice-datasets, https://huggingface.co/rhasspy/piper-voices/tree/main/nl/nl_NL/alex/medium, dataset CC0 (fine-tuned from rdh)
 - public/audio/dialogue/* (omroep, buurvrouw, wandelaar, klant, vrouw, kind): Piper voice nl_BE-nathalie-medium, OHF-Voice voice-datasets, https://huggingface.co/rhasspy/piper-voices/tree/main/nl/nl_BE/nathalie/medium, dataset CC0; fine-tuned from a voice trained on Hi-Fi TTS reader Cori Samuel (https://www.openslr.org/109/, CC BY 4.0)
