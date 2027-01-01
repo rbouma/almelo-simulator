@@ -5900,8 +5900,9 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
     s.ao = 0.55 + 0.45 * smoothstep(0.0, 0.5, t.h);
     if (laid.w > 0.5) {
       // A December lawn: worn, yellowed and muddy in patches.
-      float bare = smoothstep(0.6, 0.78, fbm3(p * 0.4 + 11.0));
-      s.color = mix(s.color * mix(vec3(1.12, 1.0, 0.8), vec3(0.9, 1.0, 0.92), mid), vec3(0.075, 0.058, 0.038) * (0.6 + t.h), bare * 0.6);
+      // Along the paving, where people step off it, see buildVerges.
+      float bare = max(smoothstep(0.6, 0.78, fbm3(p * 0.4 + 11.0)), 1.6 * smoothstep(0.15, 0.6, vData.w * (0.35 + 0.9 * vnoise(p * 1.3 + 23.0)) + 0.35 * (vnoise(p * 9.0) - 0.5)) * step(0.001, vData.w));
+      s.color = mix(s.color * mix(vec3(1.12, 1.0, 0.8), vec3(0.9, 1.0, 0.92), mid), vec3(0.09, 0.068, 0.044) * (0.6 + t.h), min(0.95, bare * 0.6));
       s.rough = max(s.rough, 0.75);
     } else s.color *= mix(vec3(1.0), vec3(0.72, 0.74, 0.62), smoothstep(0.5, 0.75, fbm3(p * 0.8 + 5.0)) * 0.6);
     slope = t.n.xy / max(t.n.z, 0.3);
@@ -5913,7 +5914,23 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
     s.note.w = t.h;
   }
   slope += uBrick.w * sag * flatness;
-  s.color *= 1.0 - 0.38 * min(1.0, gutter);
+  s.color *= 1.0 - 0.38 * min(1.0, gutter) * (1.0 - laid.w);
+  // The wind leaves the last leaves at the foot of a wall and in the gutter; the shopping streets are swept.
+  float heap = laid.w > 0.5 || away > 18.0 ? 0.0 : max(foot_, 0.55 * min(1.0, gutter));
+  if (heap > 0.02) heap *= smoothstep(0.42, 0.8, vnoise(p * 0.8 + 61.0)) * (cls == ${gS.pedzone} ? 0.3 : 1.0);
+  if (heap > 0.02) {
+    float near_ = 1.0 - smoothstep(9.0, 18.0, away), wide_ = max(length(dFdx(pn)), length(dFdy(pn)));
+    for (int i = 0; i < 2; i++) {
+      vec2 cell = pn * 13.0 + float(i) * 0.5, id = floor(cell) + mod(floor(home * 13.0), 4096.0) + float(i) * 91.0, r = h22(id), o = h22(id + 7.0);
+      vec2 d = fract(cell) - 0.5 - (o - 0.5) * 0.3;
+      d = vec2(d.x * cos(r.x * 6.28) + d.y * sin(r.x * 6.28), d.y * cos(r.x * 6.28) - d.x * sin(r.x * 6.28)) / (vec2(0.36, 0.2) * (0.75 + 0.25 * o.y));
+      float leaf = step(1.0 - 0.8 * heap, r.y) * (1.0 - smoothstep(0.9, 1.05 + wide_ * 40.0, length(d) + 0.25 * abs(d.x) * abs(d.y))) * near_;
+      vec3 brown = mix(vec3(0.085, 0.045, 0.02), vec3(0.25, 0.145, 0.05), o.x) * (0.8 + 0.3 * smoothstep(0.0, 0.16, abs(d.y)));
+      s.color = mix(s.color, brown, leaf);
+      s.rough = mix(s.rough, 0.7, leaf);
+      slope += leaf * 0.25 * d.yx * (r - 0.5);
+    }
+  }
   // Algae and dirt, thickest where it stays damp.
   s.color *= mix(vec3(1.0), vec3(0.66, 0.71, 0.58), damp * (laid.w > 0.5 ? 0.0 : 0.8));
 
