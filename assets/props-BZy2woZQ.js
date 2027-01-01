@@ -1,1 +1,0 @@
-export{t as createPropLibrary,g as materials}from"./props-DN2SHr0F.js";
