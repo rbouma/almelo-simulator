@@ -5124,8 +5124,18 @@ void surface(inout Surface s, vec3 eye, vec3 N) {
   s.color = vColor.rgb * (0.88 + 0.2 * dust);
   s.rough = mix(0.82, 0.16, gloss) + (dust - 0.5) * 0.14;
   s.rough *= 1.0 - uWet * 0.25;
-  s.metal = max(vData.y, 0.0);
+  s.metal = clamp(vData.y, 0.0, 1.0);
   s.n = eased(eye, N);
+  if (vData.y > 1.5) {
+    // Sheet with round holes in staggered rows; it is dark behind them.
+    vec2 q = vMetric / vec2(0.24, 0.208);
+    q.x += 0.5 * mod(floor(q.y), 2.0);
+    float r = length((fract(q) - 0.5) * vec2(0.24, 0.208)), px = length(fwidth(vMetric));
+    float hole = mix(1.0 - smoothstep(0.072 - px * 0.5, 0.072 + px * 0.5, r), 0.326, smoothstep(0.06, 0.16, px));
+    s.color = mix(s.color, vec3(0.012), hole * 0.9);
+    s.rough = mix(s.rough, 0.95, hole);
+    s.metal = 0.2 * (1.0 - hole);
+  }
   // Dark fences and railings are painted iron, which rusts where the paint has come off; zinc and aluminium are pale here.
   if (vData.y > 0.65 && max(vColor.r, max(vColor.g, vColor.b)) < 0.09) {
     float old = smoothstep(0.54, 0.7, vnoise(vPos.xz * 0.05 + 31.0));
